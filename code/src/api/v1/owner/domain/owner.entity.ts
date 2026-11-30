@@ -1,5 +1,5 @@
 import { Expose, Type } from 'class-transformer';
-import { IsDefined, IsIn, ValidateIf, ValidateNested } from 'class-validator';
+import { IsDateString, IsDefined, IsIn, IsOptional, ValidateIf, ValidateNested } from 'class-validator';
 
 import { OwnerUserEntity } from './owner-user.entity';
 
@@ -14,4 +14,8 @@ export class OwnerEntity {
   @ValidateNested()
   @Type(() => OwnerUserEntity)
   user: OwnerUserEntity | null;
+  @Expose()
+  @IsOptional()
+  @IsDateString()
+  expiresAt?: string | null;
 }
