@@ -67,3 +67,16 @@ Issue/renew/active verify возвращают ownerUuid и expiresAt. Для с
 - Отдельный Docker target `tests` и job `unit` обязательны; сборка и деплой зависят от успешных юнит-тестов.
 - Есть отдельный `migration` image и job `migrate`; unit запускается до build, migrate — после publish.
 - CI/CD и конфигурация описаны в разделе «CI и доставка» README. Python/smoke wrappers удалены; команды Helm/kubectl видны в общих workflows.
+
+## Сведения о владельце корзины
+
+- Внутренняя query `identity.owner.get { ownerUuid }` возвращает `{ kind, user }`.
+  kind: user, guest или unknown. HTTP endpoint не добавлен.
+- Зарегистрированный владелец определяется по User.uuid = ownerUuid; Person
+  необязателен. Возвращаются только login, name, surname, patronymic.
+- Гость подтверждается существующей Session с owner_uuid и user_uuid IS NULL.
+  Состояние/срок сессии не меняют тип владельца сохранённой корзины.
+- Отсутствие обоих источников означает unknown; ошибки БД не превращаются в guest.
+- Новых таблиц/проекций и миграций нет: используются существующие PK и индекс
+  session_guest_owner_uindex. Cart не получает копии персональных данных.
+- Проверки: owner.service.spec.ts и SQL-smoke на изолированной PostgreSQL.

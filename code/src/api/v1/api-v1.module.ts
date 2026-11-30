@@ -6,6 +6,7 @@ import { AuthModule } from './auth/auth.module';
 import { SessionModule } from './session/session.module';
 import { PersonModule } from './person/person.module';
 import { UserModule } from './user/user.module';
+import { OwnerModule } from './owner/owner.module';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { UserModule } from './user/user.module';
     SessionModule,
     PersonModule,
     UserModule,
+    OwnerModule,
 
     ClientsModule.registerAsync({
       isGlobal: true,
