@@ -2,18 +2,17 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 
-import { AuthModule } from './auth/auth.module';
 import { SessionModule } from './session/session.module';
-import { PersonModule } from './person/person.module';
-import { UserModule } from './user/user.module';
+import { StaffModule } from './staff/staff.module';
+import { CustomerModule } from './customer/customer.module';
+
 import { OwnerModule } from './owner/owner.module';
 
 @Module({
   imports: [
-    AuthModule,
+    StaffModule,
+    CustomerModule,
     SessionModule,
-    PersonModule,
-    UserModule,
     OwnerModule,
 
     ClientsModule.registerAsync({

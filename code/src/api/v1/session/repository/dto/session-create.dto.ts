@@ -3,7 +3,7 @@ import { IsUUID, IsString, IsOptional } from 'class-validator';
 export class SessionCreateDto {
   @IsOptional()
   @IsUUID()
-  userUuid: string | null;
+  accountUuid: string | null;
 
   @IsUUID()
   ownerUuid: string;

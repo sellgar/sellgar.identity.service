@@ -1,10 +1,12 @@
 import 'dotenv/config';
-import { GuestSessions1794870000000 } from './migrations/1794870000000-guest-sessions';
+
 import { DataSource } from 'typeorm';
 
-import { UserModel } from './api/v1/user/user.model';
-import { PersonModel } from './api/v1/person/person.model';
-import { SessionModel } from './api/v1/session/session.model';
+import { CustomerAccountLogin1797180000000 } from './migrations/1797180000000-customer-account-login';
+import { IdentitySubjectProjections1797170000000 } from './migrations/1797170000000-identity-subject-projections';
+import { IdentityAccountRealms1797160000000 } from './migrations/1797160000000-identity-account-realms';
+import { GuestSessions1794870000000 } from './migrations/1794870000000-guest-sessions';
+import { identityModels } from './api/v1/identity.models';
 
 import { SessionFirstAuth1718450000000 } from './migrations/1718450000000-session-first-auth';
 import { SessionBindingRenewWindow1718451000000 } from './migrations/1718451000000-session-binding-renew-window';
@@ -23,7 +25,7 @@ export default new DataSource({
   username: process.env.DATABASE_USERNAME,
   password: process.env.DATABASE_PASSWORD,
   database: process.env.DATABASE_DATABASE_NAME,
-  entities: [UserModel, PersonModel, SessionModel],
+  entities: identityModels,
   migrations: [
     InitialIdentitySchema1718449000000,
     SessionFirstAuth1718450000000,
@@ -31,6 +33,9 @@ export default new DataSource({
     DropLegacySessionColumns1718452000000,
     SessionRenewSecretGrace1718453000000,
     GuestSessions1794870000000,
+    IdentityAccountRealms1797160000000,
+    IdentitySubjectProjections1797170000000,
+    CustomerAccountLogin1797180000000,
   ],
   migrationsTableName: 'typeorm_migrations',
   synchronize: false,

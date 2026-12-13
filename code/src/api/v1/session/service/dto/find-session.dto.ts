@@ -6,4 +6,9 @@ export class FindSessionDto {
 
   @IsString()
   fingerprint: string;
+  @IsString()
+  gateway: string;
+
+  @IsString()
+  clientType: string;
 }

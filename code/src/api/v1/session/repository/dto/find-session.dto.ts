@@ -2,8 +2,13 @@ import { IsString } from 'class-validator';
 
 export class FindSessionDto {
   @IsString()
-  userUuid: string;
+  accountUuid: string;
 
   @IsString()
   fingerprintHash: string;
+  @IsString()
+  gateway: string;
+
+  @IsString()
+  clientType: string;
 }

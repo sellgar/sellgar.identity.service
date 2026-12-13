@@ -24,11 +24,6 @@ env:
       secretKeyRef:
         name: identity-database
         key: password
-  LEGACY_PASSWORD_HMAC_SECRET:
-    valueFrom:
-      secretKeyRef:
-        name: identity-auth
-        key: password-hmac-secret
   SESSION_SECRET_HASH_KEY:
     valueFrom:
       secretKeyRef:

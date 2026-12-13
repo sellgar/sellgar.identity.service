@@ -7,7 +7,7 @@ export class SessionRemoveDto {
 
   @IsString()
   @IsOptional()
-  userUuid?: string;
+  accountUuid?: string;
 
   @IsString()
   @IsOptional()
@@ -22,8 +22,7 @@ export class SessionRemoveDto {
   clientType?: string;
 
   @IsString()
-  @IsOptional()
-  gateway?: string;
+  gateway: string;
 
   @IsString()
   @IsOptional()

@@ -51,7 +51,9 @@ export class SessionService {
 
   async find(dto: FindSessionDto) {
     return await this.sessionRepository.find({
-      userUuid: dto.userUuid,
+      accountUuid: dto.userUuid,
+      gateway: dto.gateway,
+      clientType: dto.clientType,
       fingerprintHash: this.hashFingerprint(dto.fingerprint),
     });
   }
@@ -60,9 +62,10 @@ export class SessionService {
     const fingerprintHash = this.hashFingerprint(dto.fingerprint);
     const sessionSecret = this.generateSessionSecret();
     const now = new Date();
-    const { sessionSecret: previousSecret, ...sessionInput } = dto;
+    const { sessionSecret: previousSecret, userUuid, ...sessionInput } = dto;
     const newSession = await this.sessionRepository.create({
       ...sessionInput,
+      accountUuid: userUuid,
       fingerprintHash,
       ownerUuid: dto.userUuid,
       replacedSessionSecretHash: previousSecret ? this.hashSessionSecret(previousSecret) : undefined,
@@ -73,39 +76,19 @@ export class SessionService {
 
     return {
       uuid: newSession.uuid,
-      userId: newSession.userUuid,
+      userId: newSession.accountUuid,
       sessionSecret,
       ownerUuid: newSession.ownerUuid,
       expiresAt: newSession.expiresAt.toISOString(),
     };
   }
 
-  async issueGuest(dto: IssueGuestSessionDto): Promise<SessionIssueResult> {
-    if (dto.gateway !== 'client_gw' || dto.clientType !== 'web') {
-      throw new RpcException({ statusCode: 400, message: 'Guest sessions are available only to the storefront' });
-    }
-
-    const sessionSecret = this.generateSessionSecret();
-    const now = new Date();
-    const session = await this.sessionRepository.create({
-      ...dto,
-      userUuid: null,
-      ownerUuid: crypto.randomUUID(),
-      authMethod: 'guest',
-      assuranceLevel: 'anonymous',
-      fingerprintHash: this.hashFingerprint(dto.fingerprint),
-      secretHash: this.hashSessionSecret(sessionSecret),
-      renewRequiredAt: this.addMilliseconds(now, this.getNumberConfig('SESSION_RENEW_REQUIRED_AFTER_MS', 300_000)),
-      expiresAt: this.addMilliseconds(now, this.sessionLifetime(null)),
+  async issueGuest(_dto: IssueGuestSessionDto): Promise<SessionIssueResult> {
+    throw new RpcException({
+      statusCode: 401,
+      code: 'authentication_required',
+      message: 'Customer authentication is required',
     });
-
-    return {
-      uuid: session.uuid,
-      userId: null,
-      ownerUuid: session.ownerUuid,
-      sessionSecret,
-      expiresAt: session.expiresAt.toISOString(),
-    };
   }
 
   async verify(dto: VerifySessionDto): Promise<SessionVerifyResult> {
@@ -150,14 +133,14 @@ export class SessionService {
       gateway: dto.gateway,
     });
 
-    if (!session || session.isRevoked || session.status !== 'active') {
+    if (!session || !session.accountUuid || session.isRevoked || session.status !== 'active') {
       return null;
     }
 
     const now = new Date();
 
     if (now >= session.expiresAt) {
-      await this.sessionRepository.expire(session.uuid);
+      await this.sessionRepository.expire(session.uuid, session.gateway);
 
       return null;
     }
@@ -168,9 +151,10 @@ export class SessionService {
       currentSecretHash,
       fingerprintHash,
       this.addMilliseconds(now, this.getNumberConfig('SESSION_RENEW_REQUIRED_AFTER_MS', 300_000)),
-      this.addMilliseconds(now, this.sessionLifetime(session.userUuid)),
+      this.addMilliseconds(now, this.sessionLifetime(session.accountUuid)),
       this.hashSessionSecret(sessionSecret),
       this.addMilliseconds(now, this.getNumberConfig('SESSION_RENEW_GRACE_AFTER_MS', 30_000)),
+      dto.gateway,
     );
 
     if (!renewedSession) {
@@ -179,7 +163,7 @@ export class SessionService {
 
     return {
       uuid: renewedSession.uuid,
-      userId: renewedSession.userUuid,
+      userId: renewedSession.accountUuid,
       sessionSecret,
       ownerUuid: renewedSession.ownerUuid,
       expiresAt: renewedSession.expiresAt.toISOString(),
@@ -215,8 +199,8 @@ export class SessionService {
     return this.verifyActiveSession(session, new Date(), true);
   }
 
-  private sessionLifetime(userUuid: string | null): number {
-    return userUuid === null
+  private sessionLifetime(accountUuid: string | null): number {
+    return accountUuid === null
       ? this.getNumberConfig('GUEST_SESSION_IDLE_TIMEOUT_MS', 30 * 24 * 60 * 60 * 1000)
       : this.getNumberConfig('SESSION_EXPIRES_AFTER_MS', 86_400_000);
   }
@@ -260,12 +244,14 @@ export class SessionService {
     now: Date,
     isPreviousSecret: boolean,
   ): Promise<SessionVerifyResult> {
+    if (!session.accountUuid) return { data: { status: 'invalid' }, meta: {} };
+
     if (session.isRevoked || session.status !== 'active') {
       return { data: { status: this.toVerifyStatus(session.status, session.isRevoked) }, meta: {} };
     }
 
     if (now >= session.expiresAt) {
-      await this.sessionRepository.expire(session.uuid);
+      await this.sessionRepository.expire(session.uuid, session.gateway);
 
       return { data: { status: 'expired' }, meta: {} };
     }
@@ -274,7 +260,7 @@ export class SessionService {
       data: {
         sessionId: session.uuid,
         status: !isPreviousSecret && now >= session.renewRequiredAt ? 'renew_required' : 'active',
-        userId: session.userUuid,
+        userId: session.accountUuid,
         ownerUuid: session.ownerUuid,
         expiresAt: session.expiresAt.toISOString(),
       },

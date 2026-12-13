@@ -11,7 +11,7 @@ export class SessionHasDto {
 
   @IsUUID()
   @IsOptional()
-  userUuid?: string;
+  accountUuid?: string;
 
   @IsString()
   @IsOptional()
@@ -26,6 +26,5 @@ export class SessionHasDto {
   clientType?: string;
 
   @IsString()
-  @IsOptional()
-  gateway?: string;
+  gateway: string;
 }

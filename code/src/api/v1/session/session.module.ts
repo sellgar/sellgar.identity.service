@@ -1,22 +1,29 @@
 import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ConfigService } from '@nestjs/config';
-import { IDENTITY_EVENTS, SessionLifecycleService } from './service/session-lifecycle.service';
+import { SessionLifecycleService } from './service/session-lifecycle.service';
 import { TypeOrmModule } from '@nestjs/typeorm';
+
+import { IDENTITY_OUTBOX_OPTIONS } from '../../../integration/subjects/identity-outbox.options';
+
+import { SubjectModule } from '../../../integration/subjects/subject.module';
 
 import { SessionController } from './controller/session.controller';
 import { SessionService } from './service/session.service';
 import { SessionRepository } from './repository/repository.repository';
 
-import { SessionModel } from './session.model';
+import { StaffSessionModel } from '../staff/session/staff-session.model';
+import { CustomerSessionModel } from '../customer/session/customer-session.model';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([SessionModel]),
+    SubjectModule,
+    TypeOrmModule.forFeature([StaffSessionModel, CustomerSessionModel]),
     ClientsModule.registerAsync({
+      isGlobal: true,
       clients: [
         {
-          name: IDENTITY_EVENTS,
+          name: IDENTITY_OUTBOX_OPTIONS.eventClientToken,
           inject: [ConfigService],
           useFactory: (config: ConfigService) => ({
             transport: Transport.RMQ,

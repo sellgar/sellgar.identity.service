@@ -49,7 +49,7 @@ describe('SessionService', () => {
     sessionRepository.create.mockImplementation(async (dto) =>
       makeSession({
         uuid: 'bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb',
-        userUuid: dto.userUuid,
+        accountUuid: dto.accountUuid,
         fingerprintHash: dto.fingerprintHash,
         secretHash: dto.secretHash,
         renewRequiredAt: dto.renewRequiredAt,
@@ -70,7 +70,7 @@ describe('SessionService', () => {
     expect(sessionRepository.remove).not.toHaveBeenCalled();
     expect(sessionRepository.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        userUuid: USER_ID,
+        accountUuid: USER_ID,
         fingerprintHash: expect.stringMatching(/^[a-f0-9]{64}$/),
         secretHash: expect.stringMatching(/^[a-f0-9]{64}$/),
         renewRequiredAt: new Date('2026-06-22T00:05:00.000Z'),
@@ -153,7 +153,7 @@ describe('SessionService', () => {
       },
       meta: {},
     });
-    expect(sessionRepository.expire).toHaveBeenCalledWith(SESSION_ID);
+    expect(sessionRepository.expire).toHaveBeenCalledWith(SESSION_ID, 'admin_gw');
   });
 
   it('returns renew_required without changing the session from verify', async () => {
@@ -182,7 +182,7 @@ describe('SessionService', () => {
       },
       meta: {},
     });
-    expect(sessionRepository.expire).toHaveBeenCalledWith(SESSION_ID);
+    expect(sessionRepository.expire).toHaveBeenCalledWith(SESSION_ID, 'admin_gw');
   });
 
   it('returns invalid when no session matches the presented fingerprint and secret', async () => {
@@ -215,6 +215,7 @@ describe('SessionService', () => {
       new Date('2026-06-23T00:00:00.000Z'),
       expect.stringMatching(/^[a-f0-9]{64}$/),
       new Date('2026-06-22T00:00:30.000Z'),
+      'admin_gw',
     );
     expect(result).toEqual({
       uuid: SESSION_ID,
@@ -244,21 +245,12 @@ describe('SessionService', () => {
     });
   });
 
-  it('issues a real guest session without finding or creating a user', async () => {
-    sessionRepository.create.mockImplementation(async (dto) => makeSession({ ...dto }));
-    const result = await service.issueGuest({
-      device: 'Browser',
-      fingerprint: 'browser',
-      clientType: 'web',
-      gateway: 'client_gw',
-    });
-    expect(result.userId).toBeNull();
-    expect(result.ownerUuid).toMatch(/^[a-f0-9-]{36}$/);
-    expect(result.expiresAt).toBe('2026-07-22T00:00:00.000Z');
+  it('rejects guest issuance without creating a user or session', async () => {
+    await expect(
+      service.issueGuest({ device: 'Browser', fingerprint: 'browser', clientType: 'web', gateway: 'client_gw' }),
+    ).rejects.toBeDefined();
     expect(sessionRepository.find).not.toHaveBeenCalled();
-    expect(sessionRepository.create).toHaveBeenCalledWith(
-      expect.objectContaining({ userUuid: null, authMethod: 'guest' }),
-    );
+    expect(sessionRepository.create).not.toHaveBeenCalled();
   });
 
   it('rejects guest issuance for admin even on the internal bus', async () => {
@@ -268,18 +260,14 @@ describe('SessionService', () => {
     expect(sessionRepository.create).not.toHaveBeenCalled();
   });
 
-  it('preserves the guest owner through verification, passive socket checks and renewal', async () => {
-    const ownerUuid = 'b54e15ce-2a22-464f-8507-0f9122300db1';
-    const guest = makeSession({ userUuid: null, ownerUuid, gateway: 'client_gw' });
-    sessionRepository.get.mockResolvedValue(guest);
-    sessionRepository.renew.mockResolvedValue(guest);
-    await expect(verify()).resolves.toMatchObject({ data: { userId: null, ownerUuid } });
-    await expect(service.check(SESSION_ID)).resolves.toMatchObject({ data: { userId: null, ownerUuid } });
-    expect(sessionRepository.renew).not.toHaveBeenCalled();
+  it('rejects historical guest sessions on verification, socket checks and renewal', async () => {
+    sessionRepository.get.mockResolvedValue(makeSession({ accountUuid: null, gateway: 'client_gw' }));
+    await expect(verify()).resolves.toEqual({ data: { status: 'invalid' }, meta: {} });
+    await expect(service.check(SESSION_ID)).resolves.toEqual({ data: { status: 'invalid' }, meta: {} });
     await expect(
       service.renew({ sessionSecret: 'secret', fingerprint: 'fp', clientType: 'web', gateway: 'client_gw' }),
-    ).resolves.toMatchObject({ userId: null, ownerUuid });
-    expect(sessionRepository.renew.mock.calls[0][4]).toEqual(new Date('2026-07-22T00:00:00.000Z'));
+    ).resolves.toBeNull();
+    expect(sessionRepository.renew).not.toHaveBeenCalled();
   });
 
   it('passes only the hashed current credential into the atomic sign-in transition', async () => {
@@ -336,7 +324,7 @@ describe('SessionService', () => {
   function makeSession(overrides: Record<string, unknown> = {}) {
     return {
       uuid: SESSION_ID,
-      userUuid: USER_ID,
+      accountUuid: USER_ID,
       ownerUuid: USER_ID,
       device: 'Chrome (GNU/Linux)',
       fingerprintHash: 'stored-fingerprint-hash',

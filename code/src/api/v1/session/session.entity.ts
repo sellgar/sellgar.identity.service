@@ -6,7 +6,7 @@ export class SessionEntity {
 
   @IsOptional()
   @IsUUID()
-  userUuid: string | null;
+  accountUuid: string | null;
 
   @IsUUID()
   ownerUuid: string;

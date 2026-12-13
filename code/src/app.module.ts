@@ -1,6 +1,9 @@
+import { OutboxModule } from '@sellgar/outbox';
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+
+import { IDENTITY_OUTBOX_OPTIONS } from './integration/subjects/identity-outbox.options';
 
 import { ApiV1Module } from './api/v1/api-v1.module';
 import { validateEnv } from './config/env.validation';
@@ -32,6 +35,7 @@ import { HealthModule } from './api/health/health.module';
     }),
 
     ApiV1Module,
+    OutboxModule.forRoot(IDENTITY_OUTBOX_OPTIONS),
     HealthModule,
   ],
 })

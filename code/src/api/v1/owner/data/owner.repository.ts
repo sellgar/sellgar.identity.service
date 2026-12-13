@@ -2,9 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 
-import { UserModel } from '../../user/user.model';
-import { PersonModel } from '../../person/person.model';
-import { SessionModel } from '../../session/session.model';
+import { CustomerAccountModel } from '../../customer/account/customer-account.model';
+import { CustomerProfileModel } from '../../customer/profile/customer-profile.model';
+import { CustomerSessionModel } from '../../customer/session/customer-session.model';
 import type { OwnerUserEntity } from '../domain/owner-user.entity';
 
 @Injectable()
@@ -14,8 +14,8 @@ export class OwnerRepository {
   async findUser(ownerUuid: string): Promise<OwnerUserEntity | null> {
     const user = await this.dataSource
       .createQueryBuilder()
-      .from(UserModel, 'user')
-      .leftJoin(PersonModel, 'person', 'person.user_uuid = user.uuid')
+      .from(CustomerAccountModel, 'user')
+      .leftJoin(CustomerProfileModel, 'person', 'person.account_uuid = user.uuid')
       .select('user.login', 'login')
       .addSelect('person.name', 'name')
       .addSelect('person.surname', 'surname')
@@ -28,11 +28,11 @@ export class OwnerRepository {
 
   async findGuestExpiresAt(ownerUuid: string): Promise<string | null> {
     const guest = await this.dataSource
-      .getRepository(SessionModel)
+      .getRepository(CustomerSessionModel)
       .createQueryBuilder('session')
       .select('session.expires_at', 'expiresAt')
       .where('session.owner_uuid = :ownerUuid', { ownerUuid })
-      .andWhere('session.user_uuid IS NULL')
+      .andWhere('session.account_uuid IS NULL')
       .getRawOne<{ expiresAt: Date }>();
 
     return guest?.expiresAt.toISOString() ?? null;
@@ -42,8 +42,8 @@ export class OwnerRepository {
     if (ownerUuids.length === 0) return new Map();
     const users = await this.dataSource
       .createQueryBuilder()
-      .from(UserModel, 'user')
-      .leftJoin(PersonModel, 'person', 'person.user_uuid = user.uuid')
+      .from(CustomerAccountModel, 'user')
+      .leftJoin(CustomerProfileModel, 'person', 'person.account_uuid = user.uuid')
       .select('user.uuid', 'ownerUuid')
       .addSelect('user.login', 'login')
       .addSelect('person.name', 'name')
@@ -58,13 +58,13 @@ export class OwnerRepository {
   async findGuestOwners(ownerUuids: string[]): Promise<Map<string, string>> {
     if (ownerUuids.length === 0) return new Map();
     const guests = await this.dataSource
-      .getRepository(SessionModel)
+      .getRepository(CustomerSessionModel)
       .createQueryBuilder('session')
       .select('session.owner_uuid', 'ownerUuid')
       .addSelect('session.expires_at', 'expiresAt')
       .distinct(true)
       .where('session.owner_uuid IN (:...ownerUuids)', { ownerUuids })
-      .andWhere('session.user_uuid IS NULL')
+      .andWhere('session.account_uuid IS NULL')
       .getRawMany<{ ownerUuid: string; expiresAt: Date }>();
 
     return new Map(guests.map((guest) => [guest.ownerUuid, guest.expiresAt.toISOString()]));

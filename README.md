@@ -108,3 +108,8 @@ AMQP_EVENTS_EXCHANGE. Identity не зависит от Cart: каждый по�
 Применить GuestSessions1794870000000 перед новым runtime. При отсутствии ts-node
 после yarn build:identity_srv использовать
 `node node_modules/typeorm/cli.js -d dist/data-source.js migration:run`.
+
+## Разделение учётных записей
+
+Контуры staff/customer, общая FSM, роли/permissions сотрудников и миграция
+схемы описаны в [docs/account-realms.md](docs/account-realms.md).
