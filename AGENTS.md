@@ -125,3 +125,8 @@ Issue/renew/active verify возвращают ownerUuid и expiresAt. Для с
 - HTTP/session smoke: IDENTITY_INTEGRATION=true IDENTITY_PROJECTIONS_INTEGRATION=true ADMIN_IDENTITY_SMOKE=true CLIENT_IDENTITY_SMOKE=true yarn test:integration, после build Identity/Cart/Order/Admin Gateway/Client Gateway. Весь набор работает на отдельных схемах локального PostgreSQL и отдельных RMQ-очередях.
 
 - Для customer OTP требуется AMQP_OTP_SRV_COMMAND_QUEUE. Бизнес-HTTP не добавляется в Identity. Подтверждение email и password grant проверяются в сервисе; браузер не передаёт доверенный признак verified.
+
+## Чтение профиля покупателя
+
+- RMQ query `identity.customer.profile.get { accountUuid }` возвращает профиль customer по локальному FK либо null, если профиль ещё отсутствует. Читает только UUID, ФИО, дату рождения и пол; аккаунт и credentials не загружаются.
+- Наличие/renewal сессии проверяет Client Gateway перед вызовом. HTTP в Identity не добавляется; миграции не нужны.
