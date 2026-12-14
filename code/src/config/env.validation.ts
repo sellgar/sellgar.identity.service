@@ -2,6 +2,7 @@ type EnvConfig = Record<string, unknown>;
 
 const requiredStringKeys = [
   'AMQP_IDENTITY_SRV_COMMAND_QUEUE',
+  'AMQP_OTP_SRV_COMMAND_QUEUE',
   'AMQP_IDENTITY_SRV_EXCHANGE',
   'AMQP_EVENTS_EXCHANGE',
   'AMQP_HOSTNAME',

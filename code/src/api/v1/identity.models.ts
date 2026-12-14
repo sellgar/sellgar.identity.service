@@ -1,3 +1,4 @@
+import { CustomerAuthAttemptModel } from './customer/auth/customer-auth-attempt.model';
 import { CustomerAccountModel } from './customer/account/customer-account.model';
 import { CustomerProfileModel } from './customer/profile/customer-profile.model';
 import { CustomerSessionModel } from './customer/session/customer-session.model';
@@ -10,6 +11,7 @@ import { StaffAccountRoleModel } from './staff/access/staff-account-role.model';
 import { StaffRolePermissionModel } from './staff/access/staff-role-permission.model';
 
 export const identityModels = [
+  CustomerAuthAttemptModel,
   StaffAccountModel,
   StaffProfileModel,
   StaffSessionModel,

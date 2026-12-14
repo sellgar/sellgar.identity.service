@@ -38,7 +38,6 @@ Issue/renew/active verify возвращают ownerUuid и expiresAt. Для с
 публикует; ticket предварительно проверяется Socket Gateway. Logout с предыдущим
 секретом в renew grace отзывает ту же связанную сессию.
 
-
 ## Исторические гостевые сессии
 
 - Новые гости отключены: identity.session.issueGuest возвращает 401. verify/renew/check не принимают историческую сессию без account_uuid.
@@ -103,9 +102,7 @@ Issue/renew/active verify возвращают ownerUuid и expiresAt. Для с
   Учётные записи customer из staff автоматически не создавать. Старые staff
   сессии client_gw отзываются с сохранением истории. Детали и проверки:
   [docs/account-realms.md](docs/account-realms.md).
-- Регистрация/OTP — следующие этапы,
-  этот этап не добавляет незавершённые HTTP/RMQ-команды регистрации.
-
+- Customer OTP registration реализована отдельным процессом в customer/auth; контракты, миграция, роли repositories и проверки описаны в [docs/customer-registration.md](docs/customer-registration.md). Staff auth остаётся прежним.
 
 ## Публикация и проекции Identity
 
@@ -126,3 +123,5 @@ Issue/renew/active verify возвращают ownerUuid и expiresAt. Для с
 - `api/v1/account/password` — единый PasswordService для staff/customer: scrypt, случайная соль, без новых зависимостей. Поддерживается только формат scrypt. Старые хеши недействительны; вход не изменяет credentials.
 - `identity.customer.auth.signIn` читает только customer_account и принимает только client_gw. Обычный `identity.auth.signIn` — staff/admin_gw. Активность повторно проверяет SessionRepository при создании сессии.
 - HTTP/session smoke: IDENTITY_INTEGRATION=true IDENTITY_PROJECTIONS_INTEGRATION=true ADMIN_IDENTITY_SMOKE=true CLIENT_IDENTITY_SMOKE=true yarn test:integration, после build Identity/Cart/Order/Admin Gateway/Client Gateway. Весь набор работает на отдельных схемах локального PostgreSQL и отдельных RMQ-очередях.
+
+- Для customer OTP требуется AMQP_OTP_SRV_COMMAND_QUEUE. Бизнес-HTTP не добавляется в Identity. Подтверждение email и password grant проверяются в сервисе; браузер не передаёт доверенный признак verified.

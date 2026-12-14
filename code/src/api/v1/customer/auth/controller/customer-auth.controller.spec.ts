@@ -15,7 +15,7 @@ describe('CustomerAuthController', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    controller = new CustomerAuthController(auth as never, sessions as never);
+    controller = new CustomerAuthController(auth as never, sessions as never, {} as never);
     auth.verifyCredentials.mockResolvedValue({ uuid: 'customer-id' });
     sessions.create.mockResolvedValue({ uuid: 'session-id' });
   });

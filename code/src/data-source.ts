@@ -2,6 +2,8 @@ import 'dotenv/config';
 
 import { DataSource } from 'typeorm';
 
+import { CustomerAuthAttempt1797190000000 } from './migrations/1797190000000-customer-auth-attempt';
+
 import { CustomerAccountLogin1797180000000 } from './migrations/1797180000000-customer-account-login';
 import { IdentitySubjectProjections1797170000000 } from './migrations/1797170000000-identity-subject-projections';
 import { IdentityAccountRealms1797160000000 } from './migrations/1797160000000-identity-account-realms';
@@ -36,6 +38,7 @@ export default new DataSource({
     IdentityAccountRealms1797160000000,
     IdentitySubjectProjections1797170000000,
     CustomerAccountLogin1797180000000,
+    CustomerAuthAttempt1797190000000,
   ],
   migrationsTableName: 'typeorm_migrations',
   synchronize: false,

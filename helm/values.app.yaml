@@ -1,9 +1,11 @@
 image:
   repository: ghcr.io/sellgar/sellgar.identity.service
 imagePullSecrets:
-- name: ghcr-pull
+  - name: ghcr-pull
 applicationPort: 8080
 env:
+  AMQP_OTP_SRV_COMMAND_QUEUE:
+    value: otp_srv.command.queue
   AMQP_USERNAME:
     valueFrom:
       secretKeyRef:
@@ -39,12 +41,12 @@ podSecurityContext:
   runAsGroup: 1000
   fsGroup: 1000
 volumeMounts:
-- name: temporary-files
-  mountPath: /tmp
+  - name: temporary-files
+    mountPath: /tmp
 volumes:
-- name: temporary-files
-  emptyDir:
-    sizeLimit: 32Mi
+  - name: temporary-files
+    emptyDir:
+      sizeLimit: 32Mi
 probes:
   startup:
     httpGet:
