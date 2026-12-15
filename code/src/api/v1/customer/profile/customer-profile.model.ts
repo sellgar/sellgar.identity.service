@@ -10,19 +10,19 @@ export class CustomerProfileModel {
   uuid: string;
 
   @Column({ name: 'name', type: 'varchar', length: 256, nullable: true })
-  name: string;
+  name: string | null;
 
   @Column({ name: 'surname', type: 'varchar', length: 256, nullable: true })
-  surname: string;
+  surname: string | null;
 
   @Column({ name: 'patronymic', type: 'varchar', length: 256, nullable: true })
-  patronymic: string;
+  patronymic: string | null;
 
   @Column({ name: 'birthday', type: 'timestamp', nullable: true })
-  birthday: Date;
+  birthday: Date | null;
 
   @Column({ type: 'enum', enum: SexEnum, enumName: 'profile_sex_enum', nullable: true })
-  sex?: SexEnum;
+  sex?: SexEnum | null;
 
   @Column({ name: 'account_uuid', type: 'uuid' })
   accountUuid: string;

@@ -130,3 +130,4 @@ Issue/renew/active verify возвращают ownerUuid и expiresAt. Для с
 
 - RMQ query `identity.customer.profile.get { accountUuid }` возвращает профиль customer по локальному FK либо null, если профиль ещё отсутствует. Читает только UUID, ФИО, дату рождения и пол; аккаунт и credentials не загружаются.
 - Наличие/renewal сессии проверяет Client Gateway перед вызовом. HTTP в Identity не добавляется; миграции не нужны.
+- `identity.customer.profile.update` принимает accountUuid и patch ФИО, birthday (YYYY-MM-DD), sex (MALE/FEMALE); null очищает поле, отсутствие сохраняет его. Запись блокирует аккаунт и сохраняет профиль, повышенную версию subject и outbox в одной транзакции. Отсутствующий профиль создаётся с настоящим FK; неизвестный аккаунт не создаётся.

@@ -571,9 +571,11 @@ integration('Identity → Cart/Order PostgreSQL and RabbitMQ projections', () =>
     const profile = await source.getRepository(StaffProfileModel).findOneByOrFail({ accountUuid: staffUuid });
     profile.name = 'Updated staff';
     await new StaffProfileRepository(source, subjects).save(profile);
-    const customer = await source.getRepository(CustomerProfileModel).findOneByOrFail({ accountUuid: customerUuid });
-    customer.name = 'Updated buyer';
-    await new CustomerProfileRepository(source, subjects).save(customer);
+    const customer = await new CustomerProfileRepository(source, subjects).update({
+      accountUuid: customerUuid,
+      name: 'Updated buyer',
+    });
+    expect(customer.name).toBe('Updated buyer');
     publisher = ClientProxyFactory.create({
       transport: Transport.RMQ,
       options: {
